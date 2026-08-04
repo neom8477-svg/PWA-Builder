@@ -18,6 +18,11 @@ app.use(express.static(__dirname));
 const upload = multer({ storage: multer.memoryStorage() });
 const ICON_SIZES = [16, 32, 72, 96, 128, 144, 152, 192, 384, 512];
 
+// Главная страница
+app.get('/', (req, res) => {
+  res.sendFile(path.join(__dirname, 'index.html'));
+});
+
 // 1. Эндпоинт для генерации PWA (.zip)
 app.post('/api/build-pwa', upload.single('icon'), async (req, res) => {
   try {
@@ -100,7 +105,7 @@ self.addEventListener('fetch', (e) => e.respondWith(caches.match(e.request).then
   }
 });
 
-// 2. Новый эндпоинт для генерации APK из ссылки
+// 2. Эндпоинт для генерации APK из ссылки
 app.post('/api/build-apk', async (req, res) => {
   const { siteUrl, appName, packageId } = req.body;
 
@@ -108,33 +113,62 @@ app.post('/api/build-apk', async (req, res) => {
     return res.status(400).json({ error: 'Укажите URL сайта (https://...)' });
   }
 
-  const outputDir = path.join(__dirname, 'temp_apk_build');
-  if (!fs.existsSync(outputDir)) fs.mkdirSync(outputDir);
+  const uniqueId = Date.now();
+  const outputDir = path.join(__dirname, `temp_apk_build_${uniqueId}`);
+  if (!fs.existsSync(outputDir)) fs.mkdirSync(outputDir, { recursive: true });
 
   const cleanPackageId = packageId || 'com.example.pwaapp';
-  const command = `pwa-builder --manifest ${siteUrl}/manifest.json --packageName ${cleanPackageId} --out ${outputDir}`;
+  
+  // Команда вызова CLI PWABuilder
+  const command = `npx @pwabuilder/cli ${siteUrl} --platform android --out ${outputDir}`;
 
   console.log(`Запуск сборки APK: ${command}`);
 
-  exec(command, (error, stdout, stderr) => {
+  exec(command, { timeout: 300000 }, (error, stdout, stderr) => {
     if (error) {
       console.error(`Ошибка при сборке APK: ${error.message}`);
+      if (fs.existsSync(outputDir)) fs.rmSync(outputDir, { recursive: true, force: true });
       return res.status(500).json({ error: 'Не удалось собрать APK. Проверьте URL сайта.' });
     }
 
-    // Ищем собранный apk файл в папке
-    const files = fs.readdirSync(outputDir);
-    const apkFile = files.find(file => file.endsWith('.apk'));
+    try {
+      // Функция для рекурсивного поиска файлов с расширением .apk или .zip
+      const findBuildFile = (dir) => {
+        const files = fs.readdirSync(dir);
+        for (const file of files) {
+          const fullPath = path.join(dir, file);
+          const stat = fs.statSync(fullPath);
+          if (stat.isDirectory()) {
+            const found = findBuildFile(fullPath);
+            if (found) return found;
+          } else if (file.endsWith('.apk') || file.endsWith('.zip')) {
+            return fullPath;
+          }
+        }
+        return null;
+      };
 
-    if (!apkFile) {
-      return res.status(500).json({ error: 'APK файл не был создан' });
+      const resultFilePath = findBuildFile(outputDir);
+
+      if (!resultFilePath) {
+        if (fs.existsSync(outputDir)) fs.rmSync(outputDir, { recursive: true, force: true });
+        return res.status(500).json({ error: 'Файл сборки не найден в результатe.' });
+      }
+
+      const ext = path.extname(resultFilePath);
+      const downloadName = `${(appName || 'app').toLowerCase().replace(/\s+/g, '-')}${ext}`;
+
+      res.download(resultFilePath, downloadName, () => {
+        // Очистка временной папки после отправки файла
+        if (fs.existsSync(outputDir)) {
+          fs.rmSync(outputDir, { recursive: true, force: true });
+        }
+      });
+    } catch (e) {
+      console.error('Ошибка чтения файлов сборки:', e);
+      if (fs.existsSync(outputDir)) fs.rmSync(outputDir, { recursive: true, force: true });
+      res.status(500).json({ error: 'Ошибка при отправке готового файла.' });
     }
-
-    const apkPath = path.join(outputDir, apkFile);
-    res.download(apkPath, `${appName || 'app'}.apk`, () => {
-      // Очищаем временные файлы после отправки
-      fs.rmSync(outputDir, { recursive: true, force: true });
-    });
   });
 });
 
