@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PWA & APK Builder</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background-color: #0f172a;
+      color: #f8fafc;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 480px;
+      background-color: #1e293b;
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5);
+      border: 1px solid #334155;
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .header h1 {
+      font-size: 24px;
+      font-weight: 700;
+      color: #ffffff;
+      margin-bottom: 8px;
+    }
+
+    .header p {
+      font-size: 14px;
+      color: #94a3b8;
+      line-height: 1.4;
+    }
+
+    /* Вкладки */
+    .tabs {
+      display: flex;
+      background-color: #0f172a;
+      border-radius: 10px;
+      padding: 4px;
+      margin-bottom: 20px;
+    }
+
+    .tab-btn {
+      flex: 1;
+      padding: 10px;
+      background: none;
+      border: none;
+      color: #94a3b8;
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
+      border-radius: 8px;
+      transition: all 0.2s ease;
+    }
+
+    .tab-btn.active {
+      background-color: #3b82f6;
+      color: #ffffff;
+    }
+
+    .tab-content {
+      display: none;
+    }
+
+    .tab-content.active {
+      display: block;
+    }
+
+    /* Элементы формы */
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: #cbd5e1;
+      margin-bottom: 6px;
+    }
+
+    input[type="text"],
+    input[type="url"] {
+      width: 100%;
+      padding: 12px;
+      background-color: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      color: #ffffff;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    input[type="text"]:focus,
+    input[type="url"]:focus {
+      border-color: #3b82f6;
+    }
+
+    .color-row {
+      display: flex;
+      gap: 12px;
+    }
+
+    .color-picker-wrap {
+      flex: 1;
+    }
+
+    input[type="color"] {
+      width: 100%;
+      height: 42px;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      background-color: #0f172a;
+      cursor: pointer;
+      padding: 4px;
+    }
+
+    /* Загрузка иконки */
+    .file-upload {
+      border: 2px dashed #334155;
+      border-radius: 12px;
+      padding: 20px;
+      text-align: center;
+      cursor: pointer;
+      background-color: #0f172a;
+      transition: border-color 0.2s;
+      position: relative;
+    }
+
+    .file-upload:hover {
+      border-color: #3b82f6;
+    }
+
+    .file-upload input {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    .upload-preview {
+      max-width: 64px;
+      max-height: 64px;
+      border-radius: 12px;
+      margin-bottom: 8px;
+      display: none;
+    }
+
+    .file-upload span {
+      display: block;
+      font-size: 13px;
+      color: #94a3b8;
+    }
+
+    /* Кнопки */
+    .submit-btn {
+      width: 100%;
+      padding: 14px;
+      background-color: #6366f1;
+      color: #ffffff;
+      border: none;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 8px;
+      transition: background-color 0.2s;
+    }
+
+    .submit-btn:hover {
+      background-color: #4f46e5;
+    }
+
+    .submit-btn:disabled {
+      background-color: #475569;
+      cursor: not-allowed;
+    }
+
+    /* Лоадер */
+    .status-msg {
+      margin-top: 12px;
+      font-size: 13px;
+      text-align: center;
+      color: #38bdf8;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <div class="header">
+      <h1>PWA & APK Builder</h1>
+      <p>Превратите ваш веб-сайт в готовое приложение для Android за пару кликов</p>
+    </div>
+
+    <!-- Вкладки -->
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('pwa')">1. Создать PWA (.zip)</button>
+      <button class="tab-btn" onclick="switchTab('apk')">2. Собрать APK (.apk)</button>
+    </div>
+
+    <!-- Форма PWA -->
+    <div id="pwaTab" class="tab-content active">
+      <form id="pwaForm">
+        <div class="form-group">
+          <label>Название приложения</label>
+          <input type="text" name="appName" placeholder="My Awesome App" required>
+        </div>
+
+        <div class="form-group">
+          <label>Короткое название (для иконки)</label>
+          <input type="text" name="shortName" placeholder="AwesomeApp" required>
+        </div>
+
+        <div class="form-group color-row">
+          <div class="color-picker-wrap">
+            <label>Цвет темы</label>
+            <input type="color" name="themeColor" value="#0f172a">
+          </div>
+          <div class="color-picker-wrap">
+            <label>Цвет фона</label>
+            <input type="color" name="bgColor" value="#ffffff">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Иконка приложения (PNG, мин. 512x512)</label>
+          <div class="file-upload">
+            <img id="iconPreview" class="upload-preview" alt="Preview">
+            <span id="uploadText">Нажмите для выбора иконки</span>
+            <input type="file" name="icon" accept="image/png" required onchange="handleFileSelect(this)">
+          </div>
+        </div>
+
+        <button type="submit" id="pwaSubmitBtn" class="submit-btn">Сгенерировать PWA (.zip)</button>
+      </form>
+    </div>
+
+    <!-- Форма APK -->
+    <div id="apkTab" class="tab-content">
+      <form id="apkForm">
+        <div class="form-group">
+          <label>URL задеплоенного сайта (с PWA)</label>
+          <input type="url" name="siteUrl" placeholder="https://my-app.vercel.app" required>
+        </div>
+
+        <div class="form-group">
+          <label>Название приложения</label>
+          <input type="text" name="appName" placeholder="My Awesome App" required>
+        </div>
+
+        <div class="form-group">
+          <label>Package ID (ID пакета)</label>
+          <input type="text" name="packageId" placeholder="com.mycompany.myapp" value="com.app.pwa">
+        </div>
+
+        <button type="submit" id="apkSubmitBtn" class="submit-btn">Собрать APK (.apk)</button>
+      </form>
+    </div>
+
+    <div id="statusMsg" class="status-msg"></div>
+  </div>
+
+  <script>
+    // Переключение вкладок
+    function switchTab(tab) {
+      document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+
+      if (tab === 'pwa') {
+        document.querySelectorAll('.tab-btn')[0].classList.add('active');
+        document.getElementById('pwaTab').classList.add('active');
+      } else {
+        document.querySelectorAll('.tab-btn')[1].classList.add('active');
+        document.getElementById('apkTab').classList.add('active');
+      }
+    }
+
+    // Предпросмотр изображения
+    function handleFileSelect(input) {
+      const file = input.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+          const preview = document.getElementById('iconPreview');
+          const text = document.getElementById('uploadText');
+          preview.src = e.target.result;
+          preview.style.display = 'inline-block';
+          text.innerText = file.name;
+        };
+        reader.readAsDataURL(file);
+      }
+    }
+
+    const statusMsg = document.getElementById('statusMsg');
+
+    function showStatus(text) {
+      statusMsg.innerText = text;
+      statusMsg.style.display = 'block';
+    }
+
+    function hideStatus() {
+      statusMsg.style.display = 'none';
+      statusMsg.innerText = '';
+    }
+
+    // Отправка формы PWA
+    document.getElementById('pwaForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const submitBtn = document.getElementById('pwaSubmitBtn');
+      submitBtn.disabled = true;
+      showStatus('Генерация иконки и архива PWA...');
+
+      try {
+        const formData = new FormData(e.target);
+        const response = await fetch('/api/build-pwa', {
+          method: 'POST',
+          body: formData
+        });
+
+        if (response.ok) {
+          const blob = await response.blob();
+          const url = window.URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `${formData.get('shortName') || 'app'}-pwa.zip`;
+          a.click();
+          showStatus('PWA успешно скачан!');
+        } else {
+          const err = await response.json();
+          alert('Ошибка: ' + (err.error || 'Не удалось сгенерировать PWA'));
+          hideStatus();
+        }
+      } catch (error) {
+        alert('Ошибка соединения с сервером');
+        hideStatus();
+      } finally {
+        submitBtn.disabled = false;
+      }
+    });
+
+    // Отправка формы APK
+    document.getElementById('apkForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const submitBtn = document.getElementById('apkSubmitBtn');
+      submitBtn.disabled = true;
+      showStatus('Идет сборка APK... Это может занять около 1-2 минут.');
+
+      try {
+        const data = {
+          siteUrl: e.target.siteUrl.value,
+          appName: e.target.appName.value,
+          packageId: e.target.packageId.value
+        };
+
+        const response = await fetch('/api/build-apk', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data)
+        });
+
+        if (response.ok) {
+          const blob = await response.blob();
+          const url = window.URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `${data.appName || 'app'}.apk`;
+          a.click();
+          showStatus('APK файл успешно собран и скачан!');
+        } else {
+          const err = await response.json();
+          alert('Ошибка сборки: ' + (err.error || 'Проверьте ссылку и повторите попытку.'));
+          hideStatus();
+        }
+      } catch (error) {
+        alert('Ошибка соединения с сервером');
+        hideStatus();
+      } finally {
+        submitBtn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
