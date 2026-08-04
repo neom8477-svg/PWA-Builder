@@ -112,7 +112,7 @@ app.post('/api/build-apk', async (req, res) => {
   if (!fs.existsSync(outputDir)) fs.mkdirSync(outputDir);
 
   const cleanPackageId = packageId || 'com.example.pwaapp';
-  const command = `pwabuilder-apk --manifest ${siteUrl}/manifest.json --packageName ${cleanPackageId} --out ${outputDir}`;
+  const command = `pwa-builder --manifest ${siteUrl}/manifest.json --packageName ${cleanPackageId} --out ${outputDir}`;
 
   console.log(`Запуск сборки APK: ${command}`);
 
