@@ -1,14 +1,14 @@
 FROM node:18-bullseye
 
-# Установка Java (JDK) и инструментов Android
+# Установка Java (JDK) и необходимых утилит
 RUN apt-get update && apt-get install -y \
     openjdk-11-jdk \
     wget \
     unzip \
     && rm -rf /var/lib/apt-get/lists/*
 
-# Установка pwabuilder-apk глобально
-RUN npm install -g pwabuilder-apk
+# Установка официального CLI PWABuilder глобально
+RUN npm install -g @pwabuilder/cli
 
 WORKDIR /app
 
